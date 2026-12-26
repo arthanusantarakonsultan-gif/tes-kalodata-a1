@@ -1,0 +1,12 @@
+rules_version = '2';
+// LarisData Cloud Storage Security Rules (Zero-Trust / Default Deny)
+// Semua upload dan unduhan thumbnail dilakukan melalui server Next.js
+// menggunakan Firebase Admin / @google-cloud/storage yang memverifikasi token ID,
+// email terverifikasi, dan lisensi aktif sebelum mengakses objek.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

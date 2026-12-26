@@ -1,0 +1,14 @@
+node_modules/
+.next/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+server-rust/target/
+.data/
+.zcode-site/
+.aistudio/
+__pycache__/
+*.pyc
+tsconfig.tsbuildinfo

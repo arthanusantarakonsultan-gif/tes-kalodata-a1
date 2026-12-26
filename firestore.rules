@@ -1,0 +1,208 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidCollectionFolder(data, userId, collectionId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == collectionId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.ownerId is string && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('description' in data) || (data.description is string && data.description.size() <= 240))
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidSavedItem(data, userId, savedItemId) {
+      return data.keys().hasAll(['id', 'ownerId', 'type', 'refId', 'collectionId', 'label', 'savedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'type', 'refId', 'collectionId', 'label', 'productId', 'savedAt'])
+        && data.id is string && data.id == savedItemId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.ownerId is string && data.ownerId == userId
+        && data.type is string && data.type in ['video', 'product', 'keyword']
+        && data.refId is string && data.refId.size() >= 1 && data.refId.size() <= 160
+        && data.collectionId is string && data.collectionId.size() >= 1 && data.collectionId.size() <= 128
+        && data.label is string && data.label.size() <= 240
+        && (!('productId' in data) || (data.productId is string && data.productId.size() <= 128))
+        && data.savedAt is timestamp;
+    }
+
+    function isValidHistoryEntry(data, userId, historyId) {
+      return data.keys().hasAll(['id', 'ownerId', 'activityType', 'title', 'timestamp'])
+        && data.keys().hasOnly(['id', 'ownerId', 'activityType', 'title', 'query', 'productId', 'videoId', 'timestamp'])
+        && data.id is string && data.id == historyId && data.id.size() >= 1 && data.id.size() <= 128
+        && data.ownerId is string && data.ownerId == userId
+        && data.activityType is string && data.activityType in ['viewed_product', 'viewed_video', 'product_search', 'keyword_research']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && (!('query' in data) || (data.query is string && data.query.size() <= 240))
+        && (!('productId' in data) || (data.productId is string && data.productId.size() <= 128))
+        && (!('videoId' in data) || (data.videoId is string && data.videoId.size() <= 128))
+        && data.timestamp is timestamp;
+    }
+
+    // 2. User profiles (PII & RBAC fields strictly server-written only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      // Subcollection: collections (owner-only, verified email, Master Gate)
+      match /collections/{collectionId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(collectionId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(collectionId)
+          && isValidCollectionFolder(incoming(), userId, collectionId)
+          && incoming().createdAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(collectionId)
+          && isValidCollectionFolder(incoming(), userId, collectionId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'updatedAt'])
+          && hasParentUser(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(collectionId) && hasParentUser(userId);
+      }
+
+      // Subcollection: savedItems (owner-only, verified email, Master Gate)
+      match /savedItems/{savedItemId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(savedItemId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(savedItemId)
+          && isValidSavedItem(incoming(), userId, savedItemId)
+          && incoming().savedAt == request.time
+          && hasParentUser(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(savedItemId)
+          && isValidSavedItem(incoming(), userId, savedItemId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().savedAt == existing().savedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['collectionId', 'label'])
+          && hasParentUser(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(savedItemId) && hasParentUser(userId);
+      }
+
+      // Subcollection: history (owner-only, verified email, Master Gate)
+      match /history/{historyId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(historyId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(historyId)
+          && isValidHistoryEntry(incoming(), userId, historyId)
+          && incoming().timestamp == request.time
+          && hasParentUser(userId);
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(historyId) && hasParentUser(userId);
+      }
+    }
+
+    // 3. Server-only collections (all access enforced by Next.js API Routes + Admin SDK)
+    match /system/{docId} {
+      allow read, write: if false;
+    }
+
+    match /licenses/{licenseId} {
+      allow read, write: if false;
+    }
+
+    match /keyFingerprints/{fingerprint} {
+      allow read, write: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow read, write: if false;
+    }
+
+    match /videos/{videoId} {
+      allow read, write: if false;
+    }
+
+    match /products/{productId} {
+      allow read, write: if false;
+    }
+
+    match /keywords/{keywordId} {
+      allow read, write: if false;
+    }
+
+    match /productViews/{productId} {
+      allow read, write: if false;
+    }
+
+    match /mappingProfiles/{profileKey} {
+      allow read, write: if false;
+    }
+
+    match /imports/{importId} {
+      allow read, write: if false;
+
+      match /rows/{rowId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /importHistory/{entryId} {
+      allow read, write: if false;
+    }
+
+    match /syncLogs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /idempotency/{key} {
+      allow read, write: if false;
+    }
+
+    match /productRequests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{bucketKey} {
+      allow read, write: if false;
+    }
+  }
+}

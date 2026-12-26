@@ -1,0 +1,264 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* LarisData semantic palette (dual-mode via CSS variables) */
+  --color-canvas: var(--ld-canvas);
+  --color-on-canvas: var(--ld-on-canvas);
+  --color-sidebar: var(--ld-sidebar);
+  --color-on-sidebar: var(--ld-on-sidebar);
+  --color-surface: var(--ld-surface);
+  --color-on-surface: var(--ld-on-surface);
+  --color-on-surface-muted: var(--ld-on-surface-muted);
+  --color-surface-elevated: var(--ld-surface-elevated);
+  --color-on-surface-elevated: var(--ld-on-surface-elevated);
+  --color-surface-hover: var(--ld-surface-hover);
+  --color-border-subtle: var(--ld-border-subtle);
+  --color-primary: var(--ld-primary);
+  --color-on-primary: var(--ld-on-primary);
+  --color-promo: var(--ld-promo);
+  --color-on-promo: var(--ld-on-promo);
+  --color-promo-container: var(--ld-promo-container);
+  --color-on-promo-container: var(--ld-on-promo-container);
+  --color-scrim: #000000;
+  --color-success: var(--ld-success);
+  --color-on-success: var(--ld-on-success);
+  --color-error: var(--ld-error);
+  --color-on-error: var(--ld-on-error);
+  --color-warning: var(--ld-warning);
+  --color-on-warning: var(--ld-on-warning);
+  --color-info: var(--ld-info);
+  --color-on-info: var(--ld-on-info);
+
+  /* LarisData radius scale */
+  --radius-lg: 8px; /* control */
+  --radius-xl: 10px; /* card */
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
+}
+
+/* ============ LarisData Dual Mode (Eye-Friendly) ============
+   Mode Gelap Hangat (default) & Mode Terang Kertas.
+   Toggle via tombol data-theme-toggle: html.dark <-> html.light
+   Persisted di localStorage key "larisdata_theme". */
+
+:root,
+html.dark {
+  color-scheme: dark;
+  --ld-canvas: #18181A;
+  --ld-on-canvas: #EAE7E1;
+  --ld-sidebar: #141416;
+  --ld-on-sidebar: #EAE7E1;
+  --ld-surface: #202023;
+  --ld-on-surface: #EAE7E1;
+  --ld-on-surface-muted: #A3A09A;
+  --ld-surface-elevated: #28282C;
+  --ld-on-surface-elevated: #EAE7E1;
+  --ld-surface-hover: #313136;
+  --ld-border-subtle: #2E2E33;
+  --ld-primary: #EAE7E1;
+  --ld-on-primary: #18181A;
+  --ld-promo: #F4A261;
+  --ld-on-promo: #18181A;
+  --ld-promo-container: #362518;
+  --ld-on-promo-container: #F4A261;
+  --ld-success: #4ADE80;
+  --ld-on-success: #052E16;
+  --ld-error: #F87171;
+  --ld-on-error: #450A0A;
+  --ld-warning: #FBBF24;
+  --ld-on-warning: #451A03;
+  --ld-info: #60A5FA;
+  --ld-on-info: #082F49;
+}
+
+html.light {
+  color-scheme: light;
+  --ld-canvas: #F6F5F1;
+  --ld-on-canvas: #1F242A;
+  --ld-sidebar: #FFFFFF;
+  --ld-on-sidebar: #1F242A;
+  --ld-surface: #FFFFFF;
+  --ld-on-surface: #1F242A;
+  --ld-on-surface-muted: #555D68;
+  --ld-surface-elevated: #ECEAE4;
+  --ld-on-surface-elevated: #1F242A;
+  --ld-surface-hover: #E2DFD7;
+  --ld-border-subtle: #DFDCD4;
+  --ld-primary: #1F242A;
+  --ld-on-primary: #F6F5F1;
+  --ld-promo: #C2410C;
+  --ld-on-promo: #FFFFFF;
+  --ld-promo-container: #FEF3C7;
+  --ld-on-promo-container: #B45309;
+  --ld-success: #15803D;
+  --ld-on-success: #FFFFFF;
+  --ld-error: #B91C1C;
+  --ld-on-error: #FFFFFF;
+  --ld-warning: #B45309;
+  --ld-on-warning: #FFFFFF;
+  --ld-info: #1D4ED8;
+  --ld-on-info: #FFFFFF;
+}
+
+body {
+  background-color: var(--ld-canvas);
+  color: var(--ld-on-canvas);
+  font-feature-settings: "tnum" off;
+}
+
+::selection {
+  background-color: var(--ld-promo-container);
+  color: var(--ld-on-promo-container);
+}
+
+/* Sleek flat scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ld-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ld-border-subtle);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ld-surface-hover);
+}
+
+/* Hide horizontal scrollbar while keeping scrollability for category tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Overlay di atas thumbnail video/scrim selalu gelap di kedua mode,
+   jadi teks di dalamnya dipaksa tetap terang. */
+.bg-scrim\/55 > *,
+.bg-scrim\/60 > *,
+.bg-scrim\/65 > *,
+.bg-scrim\/70 > *,
+.bg-scrim\/75 > *,
+.bg-scrim\/80 > *,
+.bg-scrim\/85 > *,
+.bg-scrim\/90 > *,
+.bg-black\/55,
+.bg-black\/60,
+.bg-black\/65,
+.bg-black\/70,
+.bg-black\/75,
+.bg-black\/80,
+.bg-black\/85,
+.bg-black\/90 {
+  color: #F8FAFC;
+}
+
+html.light .bg-scrim\/55,
+html.light .bg-scrim\/60,
+html.light .bg-scrim\/65,
+html.light .bg-scrim\/70,
+html.light .bg-scrim\/75,
+html.light .bg-scrim\/80,
+html.light .bg-scrim\/85,
+html.light .bg-scrim\/90 {
+  background-color: rgba(0, 0, 0, 0.72) !important;
+}
+
+html.light .from-black\/55,
+html.light .from-black\/65,
+html.light .from-black\/75,
+html.light .from-black\/85,
+html.light .from-black\/90 {
+  --tw-gradient-from: rgba(0, 0, 0, 0.78) var(--tw-gradient-from-position) !important;
+}
+
+/* Angka metrik selalu tabular */
+.metric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Animasi emblem kunci 3D halaman login */
+@keyframes ld-key-float {
+  0%,
+  100% {
+    transform: rotateY(-12deg) rotateX(8deg) translateY(0px);
+  }
+  50% {
+    transform: rotateY(12deg) rotateX(-6deg) translateY(-6px);
+  }
+}
+
+.ld-key-emblem {
+  perspective: 900px;
+}
+
+.ld-key-card {
+  animation: ld-key-float 6s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-key-card {
+    animation: none;
+  }
+}
+
+/* Marker "LIVE" berdenyut halus untuk panel live */
+@keyframes ld-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.ld-live-dot {
+  animation: ld-pulse-dot 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-live-dot {
+    animation: none;
+  }
+}
+
+/* Marquee ticker "Salin Link TikTok Shop 1x Klik" */
+@keyframes ld-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ld-marquee {
+  animation: ld-marquee 32s linear infinite;
+}
+
+.ld-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-marquee {
+    animation: none;
+  }
+}

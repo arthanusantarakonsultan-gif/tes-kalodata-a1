@@ -1,0 +1,8 @@
+{
+  "name": " Katalis — TikTok Affiliate Research v1",
+  "description": "TikTok Affiliate Research platform for the Indonesian market. Discover trending content, products, keyword demand, and product analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
